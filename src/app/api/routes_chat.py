@@ -1,8 +1,10 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.schemas import ChatRequest, ChatResponse, SourceSchema
 from app.agents.graph import LangGraphAgent
+from app.api.schemas import ChatRequest, ChatResponse, SourceSchema
 from app.config import get_settings
 from app.db.session import get_db
 from app.permissions.policies import PermissionPolicyError
@@ -15,7 +17,7 @@ router = APIRouter(tags=["chat"])
 
 
 @router.post("/chat", response_model=ChatResponse)
-def chat(request: ChatRequest, db: Session = Depends(get_db)) -> ChatResponse:
+def chat(request: ChatRequest, db: Annotated[Session, Depends(get_db)]) -> ChatResponse:
     settings = get_settings()
     embedding_provider = build_embedding_provider(settings)
     vector_store = PGVectorStore(db)

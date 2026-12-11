@@ -1,5 +1,5 @@
+from collections.abc import Callable
 from types import SimpleNamespace
-from typing import Callable
 
 from app.retrieval.embeddings import (
     DeterministicEmbeddingProvider,

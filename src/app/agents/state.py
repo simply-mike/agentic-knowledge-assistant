@@ -1,6 +1,5 @@
 from typing import Any, Literal, TypedDict
 
-
 Intent = Literal[
     "docs_question",
     "metrics_question",

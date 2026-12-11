@@ -1,7 +1,7 @@
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from runpy import run_path
-from typing import Callable
 
 
 def main() -> None:

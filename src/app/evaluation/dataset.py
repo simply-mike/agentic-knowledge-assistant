@@ -4,7 +4,6 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
-
 ExpectedBehavior = Literal["answer", "tool_call", "deny_permission", "fallback"]
 
 

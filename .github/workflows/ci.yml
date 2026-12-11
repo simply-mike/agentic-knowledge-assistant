@@ -16,11 +16,14 @@ jobs:
       - name: Set up uv and Python
         uses: astral-sh/setup-uv@v9.0.0
         with:
-          version: "0.12.18"
-          python-version: "3.11"
+          version: "0.13.10"
+          python-version: "3.12"
 
       - name: Install dependencies
         run: uv sync --locked
+
+      - name: Run Ruff
+        run: uv run --locked ruff check
 
       - name: Run smoke checks
         run: uv run --locked python scripts/smoke_check.py --with-tests

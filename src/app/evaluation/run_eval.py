@@ -17,7 +17,6 @@ from app.retrieval.retriever import KnowledgeRetriever
 from app.retrieval.vector_store import PGVectorStore
 from app.tools.sql_tool import ReadOnlySQLTool
 
-
 EvalMode = Literal["baseline", "agentic"]
 AnswerFn = Callable[[EvalQuestion, int], RAGResponse]
 

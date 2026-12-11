@@ -2,7 +2,6 @@ from pathlib import Path
 
 from app.ingestion.loaders import parse_frontmatter
 
-
 EXPECTED_PUBLIC_MWS_DOCS = {
     "mws_cloud_platform_overview.md",
     "mws_data_kafka_ingestion.md",

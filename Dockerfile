@@ -1,5 +1,5 @@
-FROM python:3.11-slim
-COPY --from=ghcr.io/astral-sh/uv:0.12.18 /uv /uvx /bin/
+FROM python:3.12-slim
+COPY --from=ghcr.io/astral-sh/uv:0.13.10 /uv /bin/uv
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -13,7 +13,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY pyproject.toml uv.lock .python-version README.md ./
-COPY app ./app
+COPY src ./src
 
 RUN uv sync --locked --no-dev --no-editable
 

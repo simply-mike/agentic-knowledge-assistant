@@ -3,7 +3,7 @@ import logging
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -20,7 +20,6 @@ from app.retrieval.embeddings import EmbeddingProvider, build_embedding_provider
 
 logger = logging.getLogger(__name__)
 
-T = TypeVar("T")
 EMBEDDING_BATCH_SIZE = 64
 
 REQUIRED_METADATA_FIELDS = {
@@ -194,7 +193,7 @@ def _merge_stats(left: IngestionStats, right: IngestionStats) -> IngestionStats:
     )
 
 
-def _batched(items: list[T], batch_size: int) -> list[list[T]]:
+def _batched[T](items: list[T], batch_size: int) -> list[list[T]]:
     if batch_size <= 0:
         raise ValueError("batch_size must be positive.")
     return [items[index : index + batch_size] for index in range(0, len(items), batch_size)]

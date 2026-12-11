@@ -1,5 +1,11 @@
 # Agentic Knowledge Assistant
 
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
+![uv locked](https://img.shields.io/badge/uv-locked-6E56CF?style=flat-square&logo=uv&logoColor=white)
+![Ruff 0.17.7](https://img.shields.io/badge/Ruff-0.17.7-316DCA?style=flat-square&logo=ruff&logoColor=white)
+![FastAPI 0.142.2](https://img.shields.io/badge/FastAPI-0.142.2-009688?style=flat-square&logo=fastapi&logoColor=white)
+![LangGraph 1.2.13](https://img.shields.io/badge/LangGraph-1.2.13-1C3C3C?style=flat-square&logo=langgraph&logoColor=white)
+
 ## Overview
 
 Local retrieval-augmented generation (RAG) demo for cloud platform operations.
@@ -8,25 +14,28 @@ and pgvector or calls a mock metrics API and a read-only SQL tool.
 
 ## Quick start
 
-Requires Docker, Docker Compose, and Make. Run these commands from the repository root.
-The Makefile uses `docker-compose` by default. If you have the Docker Compose plugin,
-pass `COMPOSE='docker compose'` to each Compose-backed Make command below.
+Requires Python 3.12, uv, Docker, and Docker Compose. Run these commands
+from the repository root. If you have the Compose plugin, use
+`docker compose` in place of `docker-compose`.
 
 ```bash
+uv sync --locked
 cp .env.example .env
-make up
+docker-compose up -d --wait postgres
+uv run --locked python -m app.db.init_db
+uv run --locked python -m app.ingestion.pipeline --path data/synthetic
+uv run --locked python -m app.ingestion.pipeline --path data/raw/public_mws
+uv run --locked uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Once the stack starts, initialize the database and ingest the demo corpus from another
-terminal.
+From another terminal, run `curl -fsS http://localhost:8000/health` to check
+both services. Stop PostgreSQL with `docker-compose down`.
 
-```bash
-make init-db
-make ingest
-curl -fsS http://localhost:8000/health
-```
+### Full Compose stack
 
-A healthy stack returns `{"service":"ok","database":"ok"}`. Stop it with `make down`.
+To run the API inside Docker, use `make up`, then run `make init-db`
+and `make ingest` from another terminal. With the Compose plugin, pass
+`COMPOSE='docker compose'` to each Compose-backed Make command.
 
 ## Usage
 
@@ -41,11 +50,9 @@ roles are `guest`, `developer`, `data_analyst`, and `admin`. The request role dr
 a demo metadata filter. Real authentication would require a trusted identity provider.
 
 The walkthrough covers document retrieval, mock metrics, read-only SQL over demo
-`pipeline_runs` rows, and a guest request for a restricted document. With `uv`
-installed, you can print the requests or run them against the local stack.
+`pipeline_runs` rows, and a guest request for a restricted document. Print the requests or run them against the local stack.
 
 ```bash
-uv sync --locked
 make demo-walkthrough
 uv run --locked python scripts/demo_walkthrough.py --execute
 ```
@@ -60,10 +67,10 @@ with MTS or MWS, and the metrics and SQL data are synthetic.
 
 ## Checks
 
-Local checks use Python 3.11 via `uv`. Container checks and evaluation use the Compose
-stack. Initialize and ingest the corpus before running evaluation.
+Container checks and evaluation use the Compose stack. Initialize and ingest the corpus before running evaluation.
 
 ```bash
+uv run --locked ruff check
 make test-local
 uv run --locked pytest -q
 make test-docker
@@ -78,7 +85,7 @@ dataset covering source hits, citations, permissions, tool calls, and refusals.
 
 | Path | Purpose |
 | --- | --- |
-| [`app/`](app/) | API, ingestion, retrieval, role policies, and agent workflow |
+| [`src/app/`](src/app/) | API, ingestion, retrieval, role policies, and agent workflow |
 | [`data/raw/public_mws/`](data/raw/public_mws/) | Summaries of public MWS documentation |
 | [`data/synthetic/`](data/synthetic/) | Fictional internal documents |
 | [`data/eval/questions.yaml`](data/eval/questions.yaml) | Regression questions and expected behavior |

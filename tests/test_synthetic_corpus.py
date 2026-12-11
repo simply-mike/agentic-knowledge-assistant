@@ -2,7 +2,6 @@ from pathlib import Path
 
 from app.ingestion.loaders import parse_frontmatter
 
-
 EXPECTED_SYNTHETIC_DOCS = {
     "cloud_platform_onboarding.md",
     "confidential_metrics_policy.md",

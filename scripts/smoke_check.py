@@ -8,7 +8,6 @@ from argparse import ArgumentParser, Namespace
 from collections.abc import Callable
 from pathlib import Path
 
-
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PYTHON_LINE_LENGTH = 100
 
@@ -42,7 +41,7 @@ def parse_args() -> Namespace:
 
 
 def compile_python() -> None:
-    paths = [REPO_ROOT / "app", REPO_ROOT / "tests", REPO_ROOT / "scripts"]
+    paths = [REPO_ROOT / "src", REPO_ROOT / "tests", REPO_ROOT / "scripts"]
     success = all(compileall.compile_dir(str(path), quiet=1) for path in paths)
     if not success:
         raise SystemExit("Python compilation failed")
@@ -54,7 +53,7 @@ def run_manual_tests() -> None:
 
 def check_python_line_length() -> None:
     python_files = [
-        *sorted((REPO_ROOT / "app").rglob("*.py")),
+        *sorted((REPO_ROOT / "src").rglob("*.py")),
         *sorted((REPO_ROOT / "tests").rglob("*.py")),
         *sorted((REPO_ROOT / "scripts").rglob("*.py")),
     ]
