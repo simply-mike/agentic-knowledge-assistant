@@ -37,6 +37,9 @@ To run the API inside Docker, use `make up`, then run `make init-db`
 and `make ingest` from another terminal. With the Compose plugin, pass
 `COMPOSE='docker compose'` to each Compose-backed Make command.
 
+Published GitHub releases build the API image at
+`ghcr.io/simply-mike/agentic-knowledge-assistant` with the release tag.
+
 ## Usage
 
 ```bash
