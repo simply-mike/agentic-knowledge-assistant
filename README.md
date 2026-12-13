@@ -4,13 +4,21 @@
 ![uv locked](https://img.shields.io/badge/uv-locked-6E56CF?style=flat-square&logo=uv&logoColor=white)
 ![Ruff 0.17.7](https://img.shields.io/badge/Ruff-0.17.7-316DCA?style=flat-square&logo=ruff&logoColor=white)
 ![FastAPI 0.142.2](https://img.shields.io/badge/FastAPI-0.142.2-009688?style=flat-square&logo=fastapi&logoColor=white)
-![LangGraph 1.2.13](https://img.shields.io/badge/LangGraph-1.2.13-1C3C3C?style=flat-square&logo=langgraph&logoColor=white)
+![LangGraph 1.3.3](https://img.shields.io/badge/LangGraph-1.3.3-1C3C3C?style=flat-square&logo=langgraph&logoColor=white)
 
 ## Overview
 
 Local retrieval-augmented generation (RAG) demo for cloud platform operations.
 FastAPI exposes a LangGraph workflow that answers with citations from PostgreSQL
 and pgvector or calls a mock metrics API and a read-only SQL tool.
+
+## Use cases
+
+Use the demo to evaluate an internal runbook assistant for a platform team.
+An engineer can ask how to configure Kafka ingestion and open the cited guide.
+An on-call analyst can try looking up a pipeline's recent failed runs in the
+demo data. A team evaluating the assistant can make the same document request
+with different accounts to check which sources each role can see.
 
 ## Quick start
 
@@ -80,6 +88,23 @@ all cases, configure guest and data analyst accounts and export their tokens as
 make demo-walkthrough
 uv run --locked python scripts/demo_walkthrough.py --case docs --execute
 ```
+
+## How it works
+
+1. [Ingestion](src/app/ingestion/pipeline.py) reads Markdown and its metadata,
+   splits the text into chunks, embeds them, and stores the documents, chunks,
+   and vectors in PostgreSQL. The default embedding uses deterministic
+   token hashing so the demo can run without an external model.
+2. [Retrieval](src/app/retrieval/vector_store.py) resolves the permitted sources
+   using the role assigned to the authenticated account and any request
+   filters. It ranks the eligible chunks by exact pgvector cosine distance.
+   The shipped schema uses ordinary indexes for document fields and a GIN
+   index on chunk metadata.
+3. The [LangGraph workflow](src/app/agents/graph.py) routes documented question
+   types to document search, mock metrics, or read-only SQL over the demo
+   data. For document questions, a word-overlap check filters the retrieved
+   chunks and can trigger one query rewrite. The answer is extractive. The
+   workflow checks that it has citations or a tool result before returning it.
 
 ## Configuration
 
