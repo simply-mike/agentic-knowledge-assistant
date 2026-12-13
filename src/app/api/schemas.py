@@ -13,8 +13,6 @@ class HealthResponse(BaseModel):
 class ChatRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    user_id: str = Field(default="demo_user")
-    role: str
     message: str
     top_k: int = Field(default=5, ge=1, le=20)
     filters: dict[str, Any] | None = None

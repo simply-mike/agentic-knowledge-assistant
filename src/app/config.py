@@ -1,8 +1,23 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.permissions.policies import allowed_permission_levels
+
+
+class ChatAccount(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: str
+    token_sha256: str = Field(pattern=r"^[0-9a-f]{64}$", repr=False)
+
+    @field_validator("role")
+    @classmethod
+    def validate_role(cls, role: str) -> str:
+        allowed_permission_levels(role)
+        return role
 
 
 class Settings(BaseSettings):
@@ -11,6 +26,7 @@ class Settings(BaseSettings):
     app_name: str = "agentic-knowledge-assistant"
     environment: str = "local"
     log_level: str = "INFO"
+    chat_accounts: dict[str, ChatAccount] = Field(default_factory=dict)
 
     postgres_host: str = "localhost"
     postgres_port: int = 5432
@@ -29,6 +45,15 @@ class Settings(BaseSettings):
 
     openai_api_key: str | None = None
     openai_base_url: str | None = None
+
+    @field_validator("chat_accounts")
+    @classmethod
+    def validate_chat_accounts(cls, accounts: dict[str, ChatAccount]) -> dict[str, ChatAccount]:
+        if any(not user_id.strip() for user_id in accounts):
+            raise ValueError("Chat account IDs must not be blank.")
+        if len({account.token_sha256 for account in accounts.values()}) != len(accounts):
+            raise ValueError("Each chat account must have a distinct token.")
+        return accounts
 
     @property
     def database_url(self) -> str:

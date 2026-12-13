@@ -18,9 +18,26 @@ Requires Python 3.12, uv, Docker, and Docker Compose. Run these commands
 from the repository root. If you have the Compose plugin, use
 `docker compose` in place of `docker-compose`.
 
+Copy `.env.example` to `.env` and configure the chat account before starting
+the API. Keep the token in the terminal you use to call `/chat`.
+
 ```bash
 uv sync --locked
 cp .env.example .env
+export CHAT_DEVELOPER_TOKEN="$(openssl rand -hex 32)"
+uv run --locked python - <<'PY' >> .env
+import json
+import os
+from hashlib import sha256
+
+digest = sha256(os.environ['CHAT_DEVELOPER_TOKEN'].encode()).hexdigest()
+print('CHAT_ACCOUNTS=' + json.dumps({'demo_developer': {'role': 'developer', 'token_sha256': digest}}))
+PY
+```
+
+Start the services from another terminal in the same checkout.
+
+```bash
 docker-compose up -d --wait postgres
 uv run --locked python -m app.db.init_db
 uv run --locked python -m app.ingestion.pipeline --path data/synthetic
@@ -45,19 +62,23 @@ Published GitHub releases build the API image at
 ```bash
 curl -fsS http://localhost:8000/chat \
   -H 'Content-Type: application/json' \
-  -d '{"user_id":"demo_user","role":"developer","message":"How do I configure Kafka ingestion?"}'
+  -H "Authorization: Bearer ${CHAT_DEVELOPER_TOKEN}" \
+  -d '{"message":"How do I configure Kafka ingestion?"}'
 ```
 
-The response includes `answer`, `sources`, `tool_calls`, and `trace_id`. The available
-roles are `guest`, `developer`, `data_analyst`, and `admin`. The request role drives
-a demo metadata filter. Real authentication would require a trusted identity provider.
+The response includes `answer`, `sources`, `tool_calls`, and `trace_id`.
+`CHAT_ACCOUNTS` maps account IDs to roles and SHA-256 token digests. Give each
+account its own random token. Available roles are `guest`, `developer`,
+`data_analyst`, and `admin`. Restart the API after changing the mapping.
 
 The walkthrough covers document retrieval, mock metrics, read-only SQL over demo
-`pipeline_runs` rows, and a guest request for a restricted document. Print the requests or run them against the local stack.
+`pipeline_runs` rows, and a guest request for a restricted document. To execute
+all cases, configure guest and data analyst accounts and export their tokens as
+`CHAT_GUEST_TOKEN` and `CHAT_DATA_ANALYST_TOKEN` alongside `CHAT_DEVELOPER_TOKEN`.
 
 ```bash
 make demo-walkthrough
-uv run --locked python scripts/demo_walkthrough.py --execute
+uv run --locked python scripts/demo_walkthrough.py --case docs --execute
 ```
 
 ## Configuration
@@ -83,6 +104,8 @@ make eval
 `make eval` compares baseline retrieval with the agent workflow on a small regression
 dataset covering source hits, citations, permissions, tool calls, and refusals.
 `make audit` runs Bandit and a dependency audit.
+Set `CHAT_TEST_DATABASE_URL` to run the integration test against PostgreSQL
+with pgvector. CI supplies a temporary database for this check.
 
 ## Project structure
 

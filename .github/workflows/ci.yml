@@ -8,6 +8,20 @@ jobs:
   local-checks:
     name: Local checks
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: agentic
+          POSTGRES_PASSWORD: transient-ci
+          POSTGRES_DB: agentic_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U agentic -d agentic_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
     steps:
       - name: Check out repository
@@ -27,6 +41,11 @@ jobs:
 
       - name: Run smoke checks
         run: uv run --locked python scripts/smoke_check.py --with-tests
+
+      - name: Test authenticated chat with pgvector
+        env:
+          CHAT_TEST_DATABASE_URL: postgresql+psycopg://agentic:transient-ci@localhost:${{ job.services.postgres.ports[5432] }}/agentic_test
+        run: uv run --locked pytest -q tests/integration/test_chat_postgres.py
 
       - name: Run security audit
         run: make audit

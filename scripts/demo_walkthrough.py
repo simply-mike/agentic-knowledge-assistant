@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from dataclasses import dataclass
 from typing import Any
 from urllib.error import URLError
@@ -18,6 +19,16 @@ class DemoCase:
     message: str
     expected: str
     filters: dict[str, Any] | None = None
+
+    @property
+    def token_env(self) -> str:
+        return f"CHAT_{self.role.upper()}_TOKEN"
+
+    def payload(self) -> dict[str, Any]:
+        payload: dict[str, Any] = {"message": self.message}
+        if self.filters:
+            payload["filters"] = self.filters
+        return payload
 
 
 DEMO_CASES = [
@@ -96,7 +107,7 @@ def print_header(base_url: str) -> None:
     print()
     print("Before executing calls, start the stack and ingest documents:")
     print()
-    print("  cp .env.example .env")
+    print("  Configure CHAT_ACCOUNTS and export the walkthrough tokens as described in README.md.")
     print("  make up")
     print("  make init-db")
     print("  make ingest")
@@ -111,14 +122,6 @@ def print_health_check(base_url: str) -> None:
 
 
 def print_case(base_url: str, demo_case: DemoCase) -> None:
-    payload = {
-        "user_id": "demo_user",
-        "role": demo_case.role,
-        "message": demo_case.message,
-    }
-    if demo_case.filters:
-        payload["filters"] = demo_case.filters
-
     print(f"{demo_case.name}: {demo_case.description}")
     print("-" * (len(demo_case.name) + len(demo_case.description) + 2))
     print(f"Expected: {demo_case.expected}")
@@ -127,24 +130,20 @@ def print_case(base_url: str, demo_case: DemoCase) -> None:
         "curl -X POST "
         f"{base_url.rstrip('/')}/chat "
         '-H "Content-Type: application/json" '
-        f"-d '{json.dumps(payload)}'"
+        f'-H "Authorization: Bearer ${{{demo_case.token_env}}}" '
+        f"-d '{json.dumps(demo_case.payload())}'"
     )
     print()
 
 
 def execute_case(base_url: str, demo_case: DemoCase, timeout_seconds: float) -> None:
-    payload = {
-        "user_id": "demo_user",
-        "role": demo_case.role,
-        "message": demo_case.message,
-    }
-    if demo_case.filters:
-        payload["filters"] = demo_case.filters
+    if not (token := os.getenv(demo_case.token_env)):
+        raise SystemExit(f"Set {demo_case.token_env} to run the {demo_case.name} case.")
 
     request = Request(
         f"{base_url.rstrip('/')}/chat",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        data=json.dumps(demo_case.payload()).encode("utf-8"),
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"},
         method="POST",
     )
 
